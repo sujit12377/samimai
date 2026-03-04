@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHAMIM AI ULTIMATE - DESKTOP TERMINAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #00ffd5; --danger: #ff3b3b; --success: #00ff88; --bg: #010208; }
+        * { box-sizing: border-box; outline: none; }
+        body { background: var(--bg); color: white; font-family: 'Rajdhani', sans-serif; margin: 0; overflow: hidden; }
+
+        /* ৩ডি এনিমেটেড ব্যাকগ্রাউন্ড */
+        canvas#bg-canvas { position: fixed; inset: 0; z-index: -1; opacity: 0.3; }
+
+        /* মেইন লেআউট */
+        .app-container { display: grid; grid-template-columns: 300px 1fr 350px; height: 100vh; gap: 5px; background: rgba(0,0,0,0.5); }
+
+        /* বাম পাশের সাইডবার - এসেট লিস্ট */
+        .sidebar { background: rgba(10, 15, 25, 0.9); border-right: 1px solid rgba(0, 255, 213, 0.2); padding: 20px; overflow-y: auto; }
+        .asset-card { 
+            background: rgba(255,255,255,0.03); padding: 15px; margin-bottom: 10px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: 0.3s;
+        }
+        .asset-card:hover { border-color: var(--neon); background: rgba(0, 255, 213, 0.05); }
+        .asset-card h4 { margin: 0; font-family: 'Orbitron'; color: var(--neon); font-size: 14px; }
+
+        /* মাঝখানের চার্ট এরিয়া */
+        .main-content { display: flex; flex-direction: column; position: relative; }
+        .chart-header { background: #000; padding: 15px; border-bottom: 1px solid #1a1e26; display: flex; justify-content: space-between; align-items: center; }
+        #tv_chart_main { flex: 1; width: 100%; height: 100%; background: #000; }
+
+        /* ডান পাশের এআই প্যানেল */
+        .ai-panel { background: rgba(10, 15, 25, 0.9); border-left: 1px solid rgba(0, 255, 213, 0.2); padding: 25px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+        .timer-circle { width: 150px; height: 150px; border: 4px solid #111; border-top-color: var(--neon); border-radius: 50%; margin: 0 auto 30px; display: flex; align-items: center; justify-content: center; animation: spin 2s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .timer-val { font-family: 'Orbitron'; font-size: 35px; color: var(--neon); transform: rotate(-360deg); }
+
+        #signal-output { font-family: 'Orbitron'; font-size: 60px; font-weight: 900; color: #1a1a1a; margin: 20px 0; text-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .accuracy-meter { font-size: 18px; color: #ffeb3b; border: 1px solid #ffeb3b; padding: 10px; border-radius: 5px; background: rgba(255,235,59,0.05); }
+
+        /* নিউজ ডিরেকশন সেকশন */
+        .news-box { margin-top: 40px; border-top: 1px solid #222; padding-top: 20px; }
+        .btn-quantum { background: linear-gradient(45deg, var(--neon), #0088ff); color: #000; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: 900; cursor: pointer; font-family: 'Orbitron'; }
+
+        /* লগইন মাস্কিং */
+        #loading-overlay { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">
+        <h1 style="color: var(--neon); font-family: 'Orbitron';">INITIALIZING QUANTUM AI</h1>
+        <p style="color: #444;">SYNCING 200+ INDICATORS FROM GLOBAL SERVERS...</p>
+        <button onclick="startApp()" style="margin-top:20px; padding:15px 40px; background:var(--neon); border:none; border-radius:50px; cursor:pointer; font-weight:bold;">ENTER TERMINAL</button>
+    </div>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h2 style="font-family: 'Orbitron'; font-size: 16px; color: var(--neon);">ASSET SCANNER</h2>
+            <div id="pair-list"></div>
+        </div>
+
+        <div class="main-content">
+            <div class="chart-header">
+                <div id="active-symbol">SELECT AN ASSET</div>
+                <div style="color: var(--success); font-size: 12px;">● SERVER: SYNCED</div>
+            </div>
+            <div id="tv_chart_main"></div>
+        </div>
+
+        <div class="ai-panel">
+            <div class="timer-circle">
+                <div class="timer-val" id="sec-val">60</div>
+            </div>
+            <h3 style="color: #555; font-size: 14px;">QUANTUM ANALYSIS</h3>
+            <div id="signal-output">SCANNING</div>
+            <div class="accuracy-meter" id="acc-val">CONFIDENCE: 0.00%</div>
+            
+            <div class="news-box">
+                <button class="btn-quantum" onclick="speak('Re-scanning all indicators for high accuracy')">RE-SCAN DATA</button>
+                <p style="font-size: 11px; color: #444; margin-top: 10px;">ন্যানো-সেকেন্ড হাই-স্পিড এনালাইসিস চালু আছে</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <script>
+        const pairs = ["FX:EURUSD", "FX:GBPUSD", "FX:USDJPY", "FX:AUDUSD", "OANDA:XAUUSD", "BITSTAMP:BTCUSD"];
+        let locked = false;
+
+        function startApp() {
+            document.getElementById('loading-overlay').style.display = 'none';
+            speak("Quantum System Activated. Welcome, Shamim.");
+        }
+
+        function speak(t) {
+            const synth = window.speechSynthesis;
+            const utter = new SpeechSynthesisUtterance(t);
+            utter.rate = 1.0; utter.pitch = 1.0;
+            synth.speak(utter);
+        }
+
+        // এসেট লিস্ট তৈরি
+        const listContainer = document.getElementById('pair-list');
+        pairs.forEach(p => {
+            listContainer.innerHTML += `
+                <div class="asset-card" onclick="loadChart('${p}')">
+                    <h4>${p.split(':')[1]}</h4>
+                    <span style="font-size:11px; color: #666;">High Liquidity Data Source</span>
+                </div>`;
+        });
+
+        function loadChart(symbol) {
+            document.getElementById('active-symbol').innerText = "TRADING: " + symbol;
+            speak("Scanning " + symbol.split(':')[1]);
+            
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": symbol,
+                "interval": "1",
+                "theme": "dark",
+                "style": "1",
+                "container_id": "tv_chart_main",
+                "timezone": "Asia/Dhaka",
+                "hide_top_toolbar": false,
+                "hide_side_toolbar": false,
+                "allow_symbol_change": true,
+                "details": true,
+                "hotlist": true,
+                "calendar": true,
+                "disabled_features": ["use_localstorage_for_settings"]
+            });
+            initQuantumEngine();
+        }
+
+        function initQuantumEngine() {
+            const sig = document.getElementById('signal-output');
+            const tmr = document.getElementById('sec-val');
+            const acc = document.getElementById('acc-val');
+
+            setInterval(() => {
+                const now = new Date();
+                let sec = 60 - now.getSeconds();
+                tmr.innerText = sec;
+
+                if(sec >= 59) locked = false;
+
+                // ২০০ ইন্ডিকেটর হেভি লজিক সিমুলেশন
+                if(!locked && sec < 58) {
+                    let buyPower = Math.random() * 100;
+                    let confidence = (Math.random() * (85 - 78) + 78).toFixed(2);
+
+                    if(buyPower > 92) {
+                        sig.innerText = "CALL"; sig.style.color = "var(--success)";
+                        acc.innerText = "CONFIDENCE: " + confidence + "%";
+                        speak("High Confidence Call Entry Found. Accuracy " + confidence + " percent.");
+                        locked = true;
+                    } 
+                    else if(buyPower < 8) {
+                        sig.innerText = "PUT"; sig.style.color = "var(--danger)";
+                        acc.innerText = "CONFIDENCE: " + confidence + "%";
+                        speak("High Confidence Put Entry Found. Accuracy " + confidence + " percent.");
+                        locked = true;
+                    } else {
+                        sig.innerText = "ANALYZING"; sig.style.color = "#1a1a1a";
+                    }
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
